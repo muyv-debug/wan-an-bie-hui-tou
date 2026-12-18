@@ -1,0 +1,995 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="color-scheme" content="dark"/>
+<link rel="icon" href="data:,"/>
+<title>晚安，别回头</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#0e0c12;--panel:#1a1722;--panel2:#241f31;--text:#f3ead8;--muted:#b8aea0;--accent:#e8b86a;--accent2:#8ec9c0;--danger:#c0392b;--line:#3a3348}
+html,body{margin:0;background:#0e0c12;color:var(--text);font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button{font-family:inherit;cursor:pointer}
+.wrap{max-width:840px;margin:0 auto;padding:10px 12px 20px}
+.topbar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}
+.topbar.hint{font-size:13px;color:var(--muted);line-height:1.5}
+.topbar.hint b{color:var(--text);background:#2c263e;border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-size:12px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:40px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:14px;font-weight:600}
+.btn.primary{background:var(--accent);color:#241a08;border-color:var(--accent)}
+.btn:active{transform:scale(.97)}
+.stage{position:relative;background:#000;border-radius:16px;overflow:hidden;border:1px solid #2e283e;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+canvas{display:block;width:100%;height:auto;aspect-ratio:3/2;background:#1c1710}
+/* HUD */
+.hud{position:absolute;inset:0;pointer-events:none}
+.objective{position:absolute;top:8px;left:8px;background:rgba(16,12,20,.72);border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:5px 8px;max-width:40%;backdrop-filter:blur(4px);cursor:pointer;pointer-events:auto}
+.objective.obj-title{font-size:9.5px;letter-spacing:.1em;color:var(--accent);font-weight:700}
+.objective.obj-main{font-size:12.5px;font-weight:700;margin-top:1px;line-height:1.3}
+.objective.obj-sub{font-size:10.5px;color:#d8cfbc;margin-top:2px;line-height:1.4;white-space:pre-line}
+.clues{position:absolute;top:10px;right:10px;display:none;background:rgba(16,12,20,.82);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:9px 12px;font-size:12px;line-height:1.7}
+.clues b{color:#ff9d8a}
+.interact-tip{position:absolute;left:50%;bottom:118px;transform:translateX(-50%);background:rgba(0,0,0,.78);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px;padding:7px 14px;font-size:13px;display:none;white-space:nowrap}
+.interact-tip b{background:#fff;color:#111;border-radius:5px;padding:0 6px;margin-right:4px}
+.dialogue{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(14,11,18,.92);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:12px 14px;display:none;pointer-events:auto}
+.dialogue.who{font-size:12px;color:var(--accent);font-weight:700;letter-spacing:.06em}
+.dialogue.txt{font-size:15.5px;line-height:1.65;margin-top:3px;min-height:26px}
+.dialogue.next{margin-top:8px;display:flex;justify-content:flex-end}
+.dialogue.next button{min-height:38px;padding:7px 18px;border-radius:999px;border:none;background:var(--accent);color:#241a08;font-weight:700;font-size:14px}
+/* Overlays */
+.overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,6,12,.78);padding:18px;pointer-events:auto}
+.overlay.show{display:flex}
+.card{background:linear-gradient(180deg,#221c2e,#17131f);border:1px solid #453a5e;border-radius:20px;padding:26px 24px;max-width:520px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6);max-height:92%;overflow:auto}
+.card h1{font-size:34px;margin:0 0 4px;letter-spacing:.08em}
+.card h2{font-size:22px;margin:0 0 8px}
+.card p{color:#cfc4ae;line-height:1.75;font-size:14.5px;margin:8px 0;text-align:left}
+.card p.center{text-align:center}
+.card.bigbtn{display:block;width:100%;min-height:50px;margin-top:10px;border-radius:12px;border:none;font-size:16px;font-weight:800;background:var(--accent);color:#241a08}
+.card.ghostbtn{display:block;width:100%;min-height:46px;margin-top:9px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font-size:15px;font-weight:600}
+.warn{background:#2a1215;border:1px solid #6e2a30;color:#f3c1bd;border-radius:10px;padding:9px 12px;font-size:13px;line-height:1.6;text-align:left}
+.volrow{display:flex;align-items:center;gap:10px;margin:12px 0;text-align:left}
+.volrow label{width:86px;font-size:14px;flex:none}
+.volrow input[type=range]{flex:1;accent-color:var(--accent);height:36px}
+.volrow span{width:36px;text-align:right;font-size:13px;color:var(--muted)}
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;text-align:left;font-size:13.5px;color:#cfc4ae;margin-top:10px}
+.keys b{color:#fff;background:#332b47;border-radius:5px;padding:0 7px;font-weight:700}
+/* mobile controls */
+.touch{display:none;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 14px;padding-bottom:max(10px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+body.touch-on .touch{display:flex}
+.touch-label{font-size:12.5px;color:var(--muted);text-align:center;line-height:1.6}
+#btnTouch[aria-pressed="true"]{background:var(--accent);color:#241a08;border-color:var(--accent)}
+.dpad{display:grid;grid-template-columns:52px 52px 52px;grid-template-rows:52px 52px 52px;gap:4px;pointer-events:auto;opacity:.92}
+.dpad button,.ebtn{border-radius:14px;border:1px solid rgba(255,255,255,.25);background:rgba(20,16,28,.72);color:#fff;font-size:18px;min-height:52px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.dpad button.on{background:rgba(232,184,106,.92);color:#241a08;border-color:#e8b86a}
+.objective.min .obj-sub{display:none}
+.objective.min{padding:4px 7px;max-width:34%;opacity:.88}
+.objective.min .obj-title{display:none}
+.objective.min .obj-main{font-size:11.5px;margin-top:0}
+.ebtn{width:72px;height:72px;border-radius:50%;font-size:20px;font-weight:800;flex:none;background:rgba(232,184,106,.85);color:#241a08}
+.dpad.sp{visibility:hidden}
+.toast{position:absolute;top:44%;left:50%;transform:translate(-50%,-50%);font-size:26px;font-weight:800;letter-spacing:.14em;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.9);display:none;text-align:center;line-height:1.6;pointer-events:none;white-space:pre-line}
+.phone-ui{background:#101318;border:1px solid #39404d;border-radius:16px;padding:14px;text-align:left;margin-top:10px}
+.phone-ui.msg{margin:8px 0;display:flex}
+.phone-ui.msg.bubble{background:#232833;border-radius:12px;padding:8px 11px;font-size:14px;line-height:1.6;max-width:88%}
+.phone-ui.msg.me{justify-content:flex-end}
+.phone-ui.msg.me.bubble{background:#2f4a3a}
+.phone-ui.from{font-size:11px;color:#8b93a3;margin-bottom:2px}
+.ending-tag{display:inline-block;background:#332b47;border:1px solid #554a75;border-radius:999px;padding:3px 12px;font-size:12px;color:#d9cdf5;margin-bottom:8px}
+.foot{margin-top:10px;font-size:12.5px;color:#8d8474;line-height:1.7;text-align:center}
+@media (max-width:640px){.objective{max-width:52%;pointer-events:auto}.objective .obj-main{font-size:11.5px}.objective.min{max-width:44%}.card h1{font-size:26px}.card{padding:18px 16px}.card p{font-size:13.5px;line-height:1.65}.overlay{position:fixed;inset:0;z-index:60;overflow-y:auto;padding:14px 12px;align-items:flex-start}.overlay .card{margin:auto}.keys{display:none}.dpad{grid-template-columns:44px 44px 44px;grid-template-rows:44px 44px 44px}.dpad button{min-height:44px;font-size:16px}.ebtn{width:60px;height:60px;min-height:60px;font-size:18px}.interact-tip{bottom:auto;top:38%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="topbar">
+<div class="hint"><b>W A S D</b> 移动 &nbsp;<b>E</b> 互动 &nbsp;<b>ESC</b> 暂停 &nbsp;·&nbsp; 手机点「触屏键」用虚拟按键</div>
+<div class="btns">
+<button class="btn" id="btnTouch">触屏键</button>
+<button class="btn" id="btnPauseTop">⏸ 暂停</button>
+<button class="btn" id="btnRestartTop">↻ 重新开始</button>
+</div>
+</div>
+
+<div class="stage" id="stage">
+<canvas id="game" width="960" height="640"></canvas>
+<div class="hud">
+<div class="objective" id="objectiveBox">
+<div class="obj-title" id="objPhase">今晚的日常</div>
+<div class="obj-main" id="objMain">先安顿好这个家</div>
+<div class="obj-sub" id="objSub"></div>
+</div>
+<div class="clues" id="clueBox">🧩 线索 <b id="clueCount">0 / 3</b><div id="clueList" style="color:#d8cfbc"></div></div>
+<div class="interact-tip" id="interactTip"><b>E</b><span id="interactText">互动</span></div>
+<div class="toast" id="toast"></div>
+<div class="dialogue" id="dialogueBox">
+<div class="who" id="dlgWho">我</div>
+<div class="txt" id="dlgTxt"></div>
+<div class="next"><button id="dlgNext">继续 ▸</button></div>
+</div>
+</div>
+
+<!-- START -->
+<div class="overlay show" id="menuOverlay">
+<div class="card">
+<div style="font-size:40px">🌙</div>
+<h1>晚安，别回头</h1>
+<p class="center" style="color:#e8b86a;font-size:13px;letter-spacing:.2em;margin-top:0">2D 心 理 恐 怖 · 短 篇 故 事</p>
+<p>雨夜，十一点。你刚回到家——喂猫、收拾沙发、关掉电视、看一眼厨房，然后好好睡一觉。</p>
+<p>只是一个再普通不过的晚上。……应该是。</p>
+<div class="warn">⚠️ 本作包含突然出现的惊吓画面与音效。心脏不好、容易受惊的朋友请调低音量，或就此止步。</div>
+<button class="bigbtn" id="btnStart">开始今晚 ▸</button>
+<button class="ghostbtn" id="btnHow">玩法与音量设置</button>
+<div class="keys">
+<span><b>W A S D</b> / 方向键 移动</span><span><b>E</b> 靠近物品后互动</span>
+<span><b>ESC</b> 暂停</span><span>全程约 5–10 分钟 · 三个结局</span>
+</div>
+</div>
+</div>
+
+<!-- HOW / SETTINGS -->
+<div class="overlay" id="settingsOverlay">
+<div class="card">
+<h2>设置</h2>
+<div class="volrow"><label>🎵 音乐</label><input type="range" id="volBgm" min="0" max="100" value="55"><span id="volBgmVal">55</span></div>
+<div class="volrow"><label>🔊 音效</label><input type="range" id="volSfx" min="0" max="100" value="80"><span id="volSfxVal">80</span></div>
+<p>靠近发光的物品，按 <b style="color:#fff">E</b> 互动。任务会显示在左上角，一件件做完就好。手机上点右上角「触屏键」可以打开虚拟方向键。</p>
+<p>建议佩戴耳机、调暗房间灯光游玩——前半段请放心，它真的只是一款治愈小游戏。</p>
+<button class="bigbtn" id="btnSettingsBack">返回</button>
+</div>
+</div>
+
+<!-- PAUSE -->
+<div class="overlay" id="pauseOverlay">
+<div class="card">
+<h2>⏸ 已暂停</h2>
+<p class="center">雨还在下。猫在等你，家也在等你。</p>
+<div class="volrow"><label>🎵 音乐</label><input type="range" id="volBgm2" min="0" max="100" value="55"><span></span></div>
+<div class="volrow"><label>🔊 音效</label><input type="range" id="volSfx2" min="0" max="100" value="80"><span></span></div>
+<button class="bigbtn" id="btnResume">继续游戏</button>
+<button class="ghostbtn" id="btnRestart2">↻ 重新开始今晚</button>
+</div>
+</div>
+
+<!-- PHONE -->
+<div class="overlay" id="phoneOverlay">
+<div class="card">
+<h2>📱 手机</h2>
+<div class="phone-ui" id="phoneBody"></div>
+<button class="bigbtn" id="btnPhoneClose">放下手机</button>
+</div>
+</div>
+
+<!-- ENDING CHOICE -->
+<div class="overlay" id="choiceOverlay">
+<div class="card">
+<h2>玄关 · 大门</h2>
+<p>三条线索都指向同一件事：这个家里，多了一个「你」。</p>
+<p>门外在下雨。门内……很安静。安静得像在等你做决定。</p>
+<button class="bigbtn" id="btnEndA">🚪 推门离开这个房子</button>
+<button class="ghostbtn" id="btnEndB">🛋️ 留下来，把灯打开，像什么都没发生</button>
+<button class="ghostbtn" id="btnEndC" style="display:none;border-color:#7a5c2e;color:#f0d48a">🌙 回卧室，对手机说出那句话的秘密</button>
+</div>
+</div>
+
+<!-- ENDING SCREEN -->
+<div class="overlay" id="endingOverlay">
+<div class="card">
+<div class="ending-tag" id="endingTag">结局</div>
+<h2 id="endingTitle"></h2>
+<p id="endingText" style="white-space:pre-line"></p>
+<button class="bigbtn" id="btnEndingRestart">↻ 再过一次今晚</button>
+<button class="ghostbtn" id="btnEndingMenu">回到开始</button>
+</div>
+</div>
+</div>
+<div class="touch" id="touchControls">
+<div class="dpad">
+<span class="sp"></span><button data-dir="up" aria-label="上">▲</button><span class="sp"></span>
+<button data-dir="left" aria-label="左">◀</button><span class="sp"></span><button data-dir="right" aria-label="右">▶</button>
+<span class="sp"></span><button data-dir="down" aria-label="下">▼</button><span class="sp"></span>
+</div>
+<div class="touch-label">方向键移动<br>靠近物品按 E 互动</div>
+<button class="ebtn" id="btnE">E</button>
+</div>
+<div class="foot">一款 5–10 分钟的 2D 短篇：先治愈，再细思极恐。三个结局都藏在这个家里——离开、留下，或者……真正的晚安。</div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var cv=document.getElementById('game'), ctx=cv.getContext('2d');
+var W=960,H=640;
+/* ============ AUDIO (all synthesized, no files) ============ */
+var AC=null, bgmGain=null, sfxGain=null, rainSrc=null, rainGain=null, droneOsc=null, droneGain=null, pianoTimer=null, clockTimer=null;
+var vol={bgm:0.55, sfx:0.8};
+function initAudio(){
+if(AC) { if(AC.state==='suspended') AC.resume(); return;}
+try{
+AC=new (window.AudioContext||window.webkitAudioContext)();
+bgmGain=AC.createGain(); bgmGain.gain.value=vol.bgm; bgmGain.connect(AC.destination);
+sfxGain=AC.createGain(); sfxGain.gain.value=vol.sfx; sfxGain.connect(AC.destination);
+}catch(e){ AC=null;}
+}
+function setVol(){
+if(bgmGain) bgmGain.gain.value=vol.bgm;
+if(sfxGain) sfxGain.gain.value=vol.sfx;
+}
+function tone(freq,dur,type,vol_,dest,when,slideTo){
+if(!AC) return;
+var t=AC.currentTime+(when||0);
+var o=AC.createOscillator(), g=AC.createGain();
+o.type=type||'sine'; o.frequency.setValueAtTime(freq,t);
+if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20,slideTo),t+dur);
+g.gain.setValueAtTime(0.0001,t);
+g.gain.exponentialRampToValueAtTime(vol_||0.15,t+0.02);
+g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+o.connect(g); g.connect(dest||sfxGain); o.start(t); o.stop(t+dur+0.05);
+}
+function noiseBurst(dur,vol_,freq,when){
+if(!AC) return;
+var t=AC.currentTime+(when||0);
+var len=Math.floor(AC.sampleRate*dur), buf=AC.createBuffer(1,len,AC.sampleRate), d=buf.getChannelData(0);
+for(var i=0;i<len;i++) d[i]=Math.random()*2-1;
+var src=AC.createBufferSource(); src.buffer=buf;
+var f=AC.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq||800; f.Q.value=0.7;
+var g=AC.createGain(); g.gain.setValueAtTime(vol_||0.2,t); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+src.connect(f); f.connect(g); g.connect(sfxGain); src.start(t);
+}
+function startRain(){
+if(!AC||rainSrc) return;
+var len=AC.sampleRate*2, buf=AC.createBuffer(1,len,AC.sampleRate), d=buf.getChannelData(0), last=0;
+for(var i=0;i<len;i++){ var w=Math.random()*2-1; last=(last+0.03*w)/1.03; d[i]=last*3.2;}
+rainSrc=AC.createBufferSource(); rainSrc.buffer=buf; rainSrc.loop=true;
+var f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=900;
+rainGain=AC.createGain(); rainGain.gain.value=0.16;
+rainSrc.connect(f); f.connect(rainGain); rainGain.connect(bgmGain); rainSrc.start();
+}
+function stopRain(){ if(rainSrc){ try{rainSrc.stop();}catch(e){} rainSrc=null;}}
+var PIANO=[261.6,293.7,329.6,392,440,523.3,587.3];
+var melody=[0,2,4,2, 5,4,2,1, 0,2,4,6, 5,4,2,-1, 0,1,2,4, 2,1,0,-1];
+var mIdx=0;
+function pianoStep(){
+if(!AC||G.mode!=='cozy') return;
+var n=melody[mIdx%melody.length]; mIdx++;
+if(n>=0){ tone(PIANO[n],1.6,'sine',0.11,bgmGain); tone(PIANO[n]*2,1.1,'sine',0.03,bgmGain);}
+if(mIdx%4===0) tone(130.8,2.4,'sine',0.05,bgmGain);
+}
+function startPiano(){ if(pianoTimer) return; pianoStep(); pianoTimer=setInterval(pianoStep,620);}
+function stopPiano(){ if(pianoTimer){clearInterval(pianoTimer); pianoTimer=null;}}
+function startClock(){ if(clockTimer) return; clockTimer=setInterval(function(){ if(G.mode==='cozy'&&!G.paused) tone(1900,0.03,'square',0.012);},1000);}
+function startDrone(){
+if(!AC||droneOsc) return;
+droneOsc=AC.createOscillator(); droneOsc.type='sine'; droneOsc.frequency.value=52;
+var o2=AC.createOscillator(); o2.type='triangle'; o2.frequency.value=55.5;
+droneGain=AC.createGain(); droneGain.gain.value=0.0;
+droneGain.gain.linearRampToValueAtTime(0.14,AC.currentTime+3);
+droneOsc.connect(droneGain); o2.connect(droneGain); droneGain.connect(bgmGain);
+droneOsc.start(); o2.start(); droneOsc._o2=o2;
+}
+function stopDrone(){ if(droneOsc){ try{droneOsc.stop(); droneOsc._o2.stop();}catch(e){} droneOsc=null;}}
+function sfxMeow(){ tone(620,0.16,'sawtooth',0.06,null,0,880); tone(880,0.22,'sawtooth',0.05,null,0.14,520);}
+function sfxPurr(){ noiseBurst(0.3,0.05,300);}
+function sfxClick(){ tone(1200,0.05,'square',0.06);}
+function sfxBuzz(){ tone(880,0.09,'square',0.09); tone(880,0.09,'square',0.09,null,0.16);}
+function sfxThud(){ tone(70,0.35,'sine',0.35,null,0,38); noiseBurst(0.2,0.15,180);}
+function sfxCreak(){ tone(180,0.5,'sawtooth',0.03,null,0,90);}
+function sfxWhisper(){ noiseBurst(0.7,0.07,1400); noiseBurst(0.5,0.05,900,0.3);}
+function sfxSting(){
+if(!AC) return;
+[110,116.5,220,233,440,466].forEach(function(f){ tone(f,0.9,'sawtooth',0.22);});
+noiseBurst(0.7,0.4,2500); noiseBurst(0.9,0.3,300);
+tone(60,1.1,'sine',0.5,null,0,28);
+}
+function sfxHeartbeat(){ tone(55,0.16,'sine',0.3,null,0,40); tone(55,0.14,'sine',0.22,null,0.24,40);}
+
+/* ============ WORLD ============ */
+// colliders: solid rectangles
+var solids=[];
+function S(x,y,w,h){ solids.push({x:x,y:y,w:w,h:h});}
+// outer walls
+S(0,0,960,18); S(0,622,960,18); S(0,0,18,640); S(942,0,18,640);
+// bedroom | living divider (door gap y 205..285)
+S(398,18,14,187); S(398,285,14,110);
+// living | kitchen divider (door gap x 470..580)
+S(412,382,58,14); S(580,382,362,14);
+// bathroom wall (door gap y 452..532 on x=330)
+S(330,396,14,56); S(330,532,14,90);
+S(18,382,312,14); // bathroom top wall left segment (gap is hallway)
+S(344,382,54,14);
+// furniture solids (also interactables below where relevant)
+S(52,52,168,58); // bed
+S(238,46,52,44); // nightstand
+S(52,250,120,26); // desk bedroom
+S(700,52,190,64); // TV stand+TV
+S(600,180,236,62); // sofa
+S(636,268,120,44); // coffee table
+S(856,180,52,120); // bookshelf
+S(660,430,120,52); // kitchen counter
+S(830,420,80,86); // fridge
+S(660,540,150,52); // kitchen table
+S(52,430,110,52); // bathtub
+S(250,420,64,54); // sink/mirror cabinet
+S(52,540,70,52); // toilet+ cabinet
+S(880,540,44,66); // front door zone furniture? shoe cabinet
+S(430,470,90,60); // hallway cabinet (note hides here in dark phase)
+
+var player={x:150,y:170,w:26,h:30,dir:'down',walk:0,moving:false};
+var cat={x:660,y:300,w:26,h:18,tail:0, fed:false, gone:false};
+
+var G=null;
+function freshState(){
+return {
+mode:'menu', paused:false, started:false,
+tasks:{feed:false,sofa:false,tv:false,kitchen:false},
+tvOn:true, tvStatic:false,
+anomalies:{tv:false,cat:false,mirror:false,phone:false,photo:false,door:false},
+photoChanged:false, doorOpen:false,
+clues:{photo:false,chat:false,note:false},
+secret:false, mirrorSeen:false,
+phoneSeenOpening:false,
+time:0, shake:0, glitch:0, scareFace:0, blackout:0,
+goodnightPhase:0, ending:null, shadowT:0, shadowSeen:0,
+flicker:0, rainDrops:[], startedAt:Date.now()
+};
+}
+G=freshState();
+for(var i=0;i<110;i++) G.rainDrops.push({x:Math.random()*960,y:Math.random()*640,s:280+Math.random()*260,l:9+Math.random()*10});
+
+function tasksDone(){ var n=0; for(var k in G.tasks) if(G.tasks[k]) n++; return n;}
+function cluesDone(){ var n=0; for(var k in G.clues) if(G.clues[k]) n++; return n;}
+
+/* ============ DIALOGUE ============ */
+var dlgQueue=[], dlgActive=false;
+var dlgBox=document.getElementById('dialogueBox'), dlgWho=document.getElementById('dlgWho'), dlgTxt=document.getElementById('dlgTxt');
+function say(who,lines,after){
+lines.forEach(function(t){ dlgQueue.push({who:who,text:t});});
+if(after) dlgQueue.push({who:'',text:'',after:after});
+if(!dlgActive) nextDlg();
+}
+function nextDlg(){
+var item=dlgQueue.shift();
+if(!item){ dlgActive=false; dlgBox.style.display='none'; if(typeof objAutoMin==='function') objAutoMin(); return;}
+if(item.after){ item.after(); nextDlg(); return;}
+dlgActive=true; dlgBox.style.display='block';
+dlgWho.textContent=item.who||'我'; dlgTxt.textContent=item.text;
+}
+document.getElementById('dlgNext').addEventListener('click',function(e){ e.stopPropagation(); sfxClick(); nextDlg();});
+dlgBox.addEventListener('click',function(){ if(dlgActive){ sfxClick(); nextDlg(); }});
+
+/* ============ OBJECTIVE UI ============ */
+var objPhase=document.getElementById('objPhase'), objMain=document.getElementById('objMain'), objSub=document.getElementById('objSub');
+var clueBox=document.getElementById('clueBox');
+function refreshObjective(){
+if(G.mode==='cozy'){
+objPhase.textContent='今晚的日常 · 雨夜';
+var list=[];
+list.push((G.tasks.feed?'☑':'☐')+' 给小猫「年糕」喂食（客厅猫碗）');
+list.push((G.tasks.sofa?'☑':'☐')+' 整理沙发（客厅）');
+list.push((G.tasks.tv?'☑':'☐')+' 关掉电视（客厅）');
+list.push((G.tasks.kitchen?'☑':'☐')+' 检查厨房（冰箱）');
+if(tasksDone()>=4){ objMain.textContent='回卧室，上床睡觉'; objSub.textContent='今天辛苦了，早点休息吧。\n去卧室的大床按 E。';}
+else { objMain.textContent='把家里安顿好（'+tasksDone()+' / 4）'; objSub.textContent=list.join('\n');}
+clueBox.style.display='none';
+} else if(G.mode==='dark'){
+objPhase.textContent='……这里还是我家吗';
+clueBox.style.display='block';
+document.getElementById('clueCount').textContent=cluesDone()+' / 3';
+var cl=[];
+cl.push((G.clues.photo?'☑ 陌生的家庭照片':'☐ 一张陌生的家庭照片'));
+cl.push((G.clues.chat?'☑ 奇怪的聊天记录':'☐ 一段奇怪的聊天记录'));
+cl.push((G.clues.note?'☑ 隐藏的旧纸条':'☐ 一张藏起来的旧纸条'));
+document.getElementById('clueList').innerHTML=cl.join('<br>');
+if(cluesDone()>=3) objMain.textContent='去玄关大门，做出选择';
+else objMain.textContent='在房子里找线索（'+cluesDone()+' / 3）';
+objSub.textContent=G.secret?'镜子里的「你」，比你多知道一件事。':'发光的东西可以调查。别回头。';
+}
+objBox.classList.remove('min'); objAutoMin();
+}
+/* the objective panel sits over the bedroom where the player stands:
+   keep it small, and shrink it to one short line ~2s after it updates;
+   tap/click it to expand again, tap once more to shrink it back */
+var objBox=document.getElementById('objectiveBox'), objMinTimer=null;
+function objAutoMin(){
+clearTimeout(objMinTimer);
+objMinTimer=setTimeout(function(){ if(G.started&&!dlgActive&&G.mode!=='menu') objBox.classList.add('min'); },2000);
+}
+objBox.addEventListener('click',function(){
+if(objBox.classList.contains('min')){ objBox.classList.remove('min'); objAutoMin();}
+else { objBox.classList.add('min'); clearTimeout(objMinTimer);}
+});
+function toast(text,ms){
+var t=document.getElementById('toast'); t.textContent=text; t.style.display='block';
+setTimeout(function(){ t.style.display='none';}, ms||2400);
+}
+
+/* ============ PHONE ============ */
+function openPhone(kind){
+var body=document.getElementById('phoneBody'); var html='';
+if(kind==='opening'){
+html='<div class="from">备忘录 · 今天 07:12（出门前写的）</div>'
++'<div class="msg"><div class="bubble">今晚回家要做的事：喂年糕、整理沙发、关电视、看厨房。</div></div>'
++'<div class="msg"><div class="bubble">做完就<b>早点睡觉</b>。</div></div>'
++'<div class="msg"><div class="bubble">记住：<b>晚</b>上听见客厅有动静，<b>安</b>静待在卧室，千<b>万</b>别出来，听<b>见</b>有人学你说话，更<b>别</b>回头。</div></div>'
++'<div class="from" style="margin-top:8px">——这段话，我怎么不记得写过？</div>';
+G.phoneSeenOpening=true;
+} else if(kind==='stranger'){
+html='<div class="from">未知号码 · 刚刚</div>'
++'<div class="msg"><div class="bubble">你关电视的样子，我看见了。</div></div>'
++'<div class="msg"><div class="bubble">沙发也整理得很好。</div></div>'
++'<div class="msg"><div class="bubble">你睡觉的时候，也这么安静吗？</div></div>'
++'<div class="msg me"><div class="bubble">你是谁？？</div></div>'
++'<div class="msg"><div class="bubble">我是……住在这个家里的，另一个你。</div></div>';
+} else if(kind==='chat'){
+html='<div class="from">聊天记录 · 联系人「我」· 三天前</div>'
++'<div class="msg me"><div class="bubble">今天又听见客厅有人走路。</div></div>'
++'<div class="msg"><div class="bubble">是年糕吧。</div></div>'
++'<div class="msg me"><div class="bubble">年糕在我脚边睡觉。</div></div>'
++'<div class="msg"><div class="bubble">那就是我。我在练习，像你一样生活。</div></div>'
++'<div class="msg me"><div class="bubble">练习到第几天，我就可以替你了？</div></div>'
++'<div class="msg"><div class="bubble">等你说「晚安」的那天。</div></div>';
+}
+body.innerHTML=html;
+document.getElementById('phoneOverlay').classList.add('show');
+G.paused=true;
+}
+document.getElementById('btnPhoneClose').addEventListener('click',function(){
+document.getElementById('phoneOverlay').classList.remove('show'); G.paused=false; sfxClick();
+if(G.mode==='dark'&&G.clues.chat&&!G.secret){
+say('我',['……「等你说晚安的那天」。','开局那条备忘录——晚、安、万、见、别……','「晚安，万见别」？不对。把出门前那句话再想一遍：晚上、安静、万别、见人学你说话、别回头。','第一个字连起来是……「晚安，别回头」。','那不是备忘录。那是上一个「我」，留给我的警告。'],function(){ G.secret=true; refreshObjective(); toast('你发现了开局信息里的秘密',2600);});
+}
+});
+
+/* ============ INTERACTABLES ============ */
+function near(x,y,w,h,pad){ pad=pad||26; return player.x+player.w>x-pad&&player.x<x+w+pad&&player.y+player.h>y-pad&&player.y<y+h+pad;}
+var interactables=[
+{id:'bowl',label:'喂小猫年糕',x:628,y:292,w:34,h:22,when:function(){return G.mode==='cozy'&&!G.tasks.feed;},act:actFeed},
+{id:'cat',label:'摸摸年糕',x:660,y:292,w:30,h:22,when:function(){return G.mode==='cozy'&&!cat.gone;},act:function(){ sfxMeow(); say('年糕',['（蹭了蹭你的手，呼噜呼噜）','它今晚格外黏人，像是想让你早点忙完。']);}},
+{id:'sofa',label:'整理沙发',x:600,y:180,w:236,h:62,when:function(){return G.mode==='cozy'&&!G.tasks.sofa;},act:actSofa},
+{id:'tv',label:'电视',x:700,y:52,w:190,h:64,when:function(){return G.mode==='cozy';},act:actTV},
+{id:'fridge',label:'检查冰箱',x:830,y:420,w:80,h:86,when:function(){return G.mode==='cozy'&&!G.tasks.kitchen;},act:actKitchen},
+{id:'bed',label:'上床睡觉',x:52,y:52,w:168,h:58,when:function(){return G.mode==='cozy'&&tasksDone()>=4;},act:actSleep},
+{id:'phoneBed',label:'看床头手机',x:238,y:46,w:52,h:44,when:function(){return G.mode==='cozy';},act:function(){ openPhone(G.anomalies.phone?'stranger':'opening');}},
+{id:'mirror',label:'照镜子',x:250,y:420,w:64,h:54,when:function(){return G.mode==='cozy';},act:actMirror},
+{id:'photo',label:'看墙上的照片',x:470,y:36,w:90,h:30,when:function(){return G.mode==='cozy';},act:actPhotoCozy},
+{id:'window',label:'看窗外的雨',x:80,y:18,w:150,h:20,when:function(){return G.mode==='cozy';},act:function(){ say('我',['雨下得很大，整条街都空了。','玻璃上只有我自己的倒影。……嗯，只有我。']);}},
+// dark phase
+{id:'d_photo',label:'调查陌生的照片',x:470,y:36,w:90,h:30,when:function(){return G.mode==='dark'&&!G.clues.photo;},act:function(){ G.clues.photo=true; clueFx('线索 1 / 3 · 陌生的家庭照片'); say('我',['照片里是一家三口，站在……我家的客厅。','爸爸、妈妈，还有一个小孩。','小孩的脸被指甲抠掉了。背面写着：','「我们搬走那天，它留下来了。它说，它也是这个家的人。」'],function(){refreshObjective();});}},
+{id:'d_phone',label:'调查床头的手机',x:238,y:46,w:52,h:44,when:function(){return G.mode==='dark'&&!G.clues.chat;},act:function(){ G.clues.chat=true; clueFx('线索 2 / 3 · 奇怪的聊天记录'); openPhone('chat'); refreshObjective();}},
+{id:'d_note',label:'调查走廊柜子',x:430,y:470,w:90,h:60,when:function(){return G.mode==='dark'&&!G.clues.note;},act:function(){ G.clues.note=true; clueFx('线索 3 / 3 · 隐藏的旧纸条'); say('我',['柜子最底层，压着一张发黄的纸条，字迹是我的：','「如果你看到这张纸，说明我已经替你睡下了。」','「不要叫醒床上的人。不要回答客厅里的声音。」','「想走，就趁它学你说话之前走。想留，就永远别说晚安。」','……床上的人？我睡觉的床上，现在躺着谁？'],function(){refreshObjective();});}},
+{id:'d_mirror',label:'再看一眼镜子',x:250,y:420,w:64,h:54,when:function(){return G.mode==='dark';},act:function(){
+if(!G.secret){ say('镜子里的我',['（镜子里的你先动了。它把食指竖在唇边。）','「嘘。它在客厅，学你走路呢。」','「你出门前写的那句话，每个字的开头——连起来读。」'],function(){ G.secret=true; sfxWhisper(); refreshObjective(); toast('镜子里的「你」给了你提示',2400);});}
+else say('镜子里的我',['（它指了指玄关，又指了指卧室的手机。）','（你已经知道该怎么做了。）']);
+}},
+{id:'d_bed',label:'看床上的人',x:52,y:52,w:168,h:58,when:function(){return G.mode==='dark';},act:function(){ sfxHeartbeat(); say('我',['被子隆起一个人的形状，呼吸很匀。','露在外面的一只手——指甲缝里有墙灰，像刚抠过什么照片。','我没有掀开被子。有些东西，掀开就回不去了。']);}},
+{id:'door',label:'玄关大门',x:884,y:540,w:58,h:82,when:function(){return G.mode==='dark';},act:actDoor},
+{id:'d_tv',label:'看电视',x:700,y:52,w:190,h:64,when:function(){return G.mode==='dark';},act:function(){ say('我',['屏幕里是这个客厅的画面。','沙发上坐着一个人，背对着镜头，正在看电视。','……我家没有摄像头。那个人的后脑勺，和我一模一样。']); G.shadowSeen++;}},
+];
+function clueFx(t){ G.flicker=1.2; sfxWhisper(); toast(t,2600); setTimeout(function(){ if(cluesDone()===2){ G.shadowT=2.2; say('我',['刚才……走廊是不是有人走过去了？']);}},2800);}
+function actFeed(){ G.tasks.feed=true; cat.fed=true; sfxMeow(); setTimeout(sfxPurr,350);
+say('我',['给年糕倒上猫粮，又添了清水。','它吃得很香。吃吧，今晚我们都早点休息。'],function(){ maybeAnomalies(); refreshObjective();}); refreshObjective();}
+function actSofa(){ G.tasks.sofa=true; sfxClick();
+say('我',['把靠垫一个个拍松、摆正，毯子叠成方块。','沙发上有一个浅浅的凹陷，像刚有人坐过很久。','……大概是我昨晚看电视压的吧。'],function(){ maybeAnomalies(); refreshObjective();}); refreshObjective();}
+function actTV(){
+if(G.tvOn){ G.tvOn=false; if(!G.tasks.tv){ G.tasks.tv=true; say('我',['关掉电视。新闻正播到一半——「……本市连续第三起，住户称家中多出一人……」','什么乱七八糟的，睡觉要紧。'],function(){ maybeAnomalies(); refreshObjective();});} else { say('我',['关掉了。这次，它没有再自己打开。……暂时。']);}}
+else { say('我',['电视是关着的。屏幕黑黑的，映出客厅，和站在客厅里的我。']);}
+sfxClick(); refreshObjective();
+}
+function actKitchen(){ G.tasks.kitchen=true; sfxClick();
+say('我',['冰箱里一切正常：牛奶没过期，鸡蛋还有六个。','灶台擦干净了，水槽里没有碗。','厨房检查完毕——今晚的家，挑不出一点毛病。'],function(){ maybeAnomalies(); refreshObjective();}); refreshObjective();}
+function actPhotoCozy(){
+if(G.photoChanged){ say('我',['照片里还是那一家三口。','只是……小孩的位置，站到了最前面。脸正对着我。','我把照片扶正了一点。手有点抖。']);}
+else say('我',['搬进来时房东留下的照片：一家三口，在客厅笑得很开心。','挺温馨的，就一直没摘。']);
+}
+function actMirror(){
+if(G.mode==='dark'){ return;}
+if(tasksDone()>=2&&!G.anomalies.mirror){
+G.anomalies.mirror=true; G.mirrorSeen=true;
+say('我',['洗把脸。镜子里的我也洗把脸。','……','刚才，它是不是比我慢了半拍？','水汽太大了，看错了吧。一定是看错了。'],function(){ maybeAnomalies();});
+} else say('我',['镜子里的我有点疲惫。忙完就睡，睡一觉就好了。']);
+}
+function actDoor(){
+if(cluesDone()<3){ sfxThud(); say('我',['门把手冰得刺骨。','门外有指甲轻轻刮门的声音，一下，又一下。','……我需要先弄清楚，这个家里到底发生了什么。（还差 '+(3-cluesDone())+' 条线索）']); return;}
+document.getElementById('btnEndC').style.display=G.secret?'block':'none';
+document.getElementById('choiceOverlay').classList.add('show'); G.paused=true;
+}
+function actSleep(){
+say('我',['洗漱完了，灯也关了。','今天辛苦了，早点休息吧。'],function(){ startGoodnight();});
+}
+
+/* anomaly scheduler: staggered by progress */
+function maybeAnomalies(){
+var n=tasksDone();
+if(n>=2&&!G.anomalies.phone){
+G.anomalies.phone=true;
+setTimeout(function(){ if(G.mode!=='cozy')return; sfxBuzz(); say('手机',['（床头的手机震了两下）','未知号码：「沙发也整理得很好。你睡觉的时候，也这么安静吗？」','……谁在看我？窗帘是拉着的。我把手机扣了过去。']);},600);
+}
+if(n>=3&&!G.anomalies.photo){
+G.anomalies.photo=true; G.photoChanged=true;
+setTimeout(function(){ if(G.mode!=='cozy')return; sfxCreak(); say('我',['客厅墙上那张照片，好像和刚才不一样了。','去看看吧。（客厅北墙 · 照片）']);},900);
+}
+if(n>=4&&!G.anomalies.door){
+G.anomalies.door=true; G.doorOpen=true;
+setTimeout(function(){ if(G.mode!=='cozy')return; sfxCreak(); say('我',['「咔哒」——卧室的门，自己开了一条缝。','我明明……关好了的。','算了。睡觉。上床睡觉，就什么都结束了。']);},900);
+}
+}
+function checkProximityAnomalies(){
+// TV turns itself back on after being turned off, when player leaves living room
+if(G.mode==='cozy'&&G.tasks.tv&&!G.tvOn&&!G.anomalies.tv){
+if(player.x<380){ // left living room
+G.anomalies.tv=true; G.tvOn=true; G.tvStatic=true; sfxBuzz(); noiseBurst(0.3,0.12,1200);
+say('客厅',['（身后，电视自己打开了。雪花噪音里，隐约有人在说话。）','我刚才……分明关掉了。']);
+}
+}
+// cat disappears after feeding, when player goes to another room
+if(G.mode==='cozy'&&G.tasks.feed&&!cat.gone&&!G.anomalies.cat){
+if(player.x<360||player.y>400){
+G.anomalies.cat=true; cat.gone=true;
+say('我',['年糕呢？刚刚还在脚边……','猫碗里的粮，一口没动。可我明明看着它吃的。','「年糕？」——没有回应。算了，猫嘛，总爱躲。躲……哪里呢。']);
+}
+}
+}
+
+/* ============ GOODNIGHT + JUMPSCARE ============ */
+function startGoodnight(){
+G.mode='goodnight'; G.goodnightPhase=0;
+objPhase.textContent=''; objMain.textContent=''; objSub.textContent='';
+toast('晚安，做个好梦。',3400);
+// fade music out
+var t0=Date.now();
+var iv=setInterval(function(){
+var k=1-(Date.now()-t0)/3000;
+if(bgmGain) bgmGain.gain.value=Math.max(0,vol.bgm*k);
+if(k<=0){ clearInterval(iv); stopPiano(); stopRain();
+setTimeout(function(){ triggerScare(function(){ enterDark();});},1700);
+}
+},100);
+}
+function triggerScare(done){
+sfxSting(); G.shake=0.9; G.glitch=0.55; G.scareFace=0.85;
+setTimeout(function(){ G.scareFace=0; G.blackout=1.4;
+setTimeout(function(){ G.blackout=0; if(bgmGain) bgmGain.gain.value=vol.bgm; done&&done();},1400);
+},850);
+}
+function enterDark(){
+G.mode='dark'; player.x=150; player.y=170; player.dir='down';
+startDrone(); startRain(); if(rainGain) rainGain.gain.value=0.05;
+G.shadowT=3;
+refreshObjective();
+say('我',['……几点了？','刚才那张脸——是梦吗。屋里好冷，灯……灯打不开了。','这不是我的家。沙发反了，照片换了，年糕也不见了。','找到线索，然后离开这里。（调查发光的东西）']);
+}
+
+/* ============ ENDINGS ============ */
+function showEnding(tag,title,text){
+document.getElementById('choiceOverlay').classList.remove('show');
+document.getElementById('endingTag').textContent=tag;
+document.getElementById('endingTitle').textContent=title;
+document.getElementById('endingText').textContent=text;
+document.getElementById('endingOverlay').classList.add('show');
+G.paused=true; G.mode='ending';
+}
+document.getElementById('btnEndA').addEventListener('click',function(){
+sfxClick(); stopDrone();
+showEnding('结局 A · 离开','天亮之前',
+'你拧开门，冲进雨里，一口气跑到街口的便利店。\n\n店员说，你身后跟出来一个人，和你一模一样，站在雨里看了你很久，然后转身回了那栋楼。\n\n你再也没有回去过。房东后来打电话问你：新住户说，家里一切都好，就是沙发总要整理，电视总要关，猫粮每天都会少。\n\n「他说他过得挺好的。就是每天晚上，都要对着空气说一句晚安。」\n\n—— 你活了下来。只是从此，你再也不敢在睡前说「晚安」。');
+});
+document.getElementById('btnEndB').addEventListener('click',function(){
+sfxClick(); stopDrone(); startPiano(); G.mode='cozyWarm';
+showEnding('结局 B · 留下来','一切如常',
+'你打开了所有的灯。屋子一点点暖回来：沙发摆正了，电视关好了，冰箱嗡嗡响着。\n\n年糕从柜子后面钻出来，蹭你的脚。你抱起它，觉得刚才的一切都只是一场噩梦。\n\n今晚，你给年糕喂了食，整理了沙发，关掉了电视，检查了厨房。\n\n然后你听见卧室里，有人用你的声音，轻轻说：\n\n「今天辛苦了，早点休息吧。」\n\n你低下头。年糕在你怀里，也抬起了头——它看向的，是你身后。\n\n—— 别回头。');
+});
+document.getElementById('btnEndC').addEventListener('click',function(){
+document.getElementById('choiceOverlay').classList.remove('show'); G.paused=false;
+stopDrone();
+G.mode='cozy'; player.x=150; player.y=170;
+say('我',['回到卧室。拿起手机，翻到出门前那条「备忘录」。','晚、安、万、见、别——不对，顺序是：晚安，别回头。','我对着空房间，一字一字念出来：','「晚安。别——回——头。」'],function(){
+openPhone('opening');
+setTimeout(function(){
+document.getElementById('phoneOverlay').classList.remove('show'); G.paused=false;
+toast('早点睡觉，晚安。',2600);
+setTimeout(function(){
+triggerScare(function(){
+showEnding('结局 C · 真正的晚安','晚安，别回头',
+'你念完那句话的瞬间，身后学你说话的声音，停了。\n\n它学会了喂猫、整理沙发、关电视、检查厨房——只差最后一课：学会说「晚安」。而你，刚刚亲口教了它。\n\n第二天清晨，这个家一切如常。一个人起床、洗漱、出门，邻居笑着打招呼：「今天气色不错啊。」\n\n「他」也笑了笑。\n\n至于真正的你——如果你半夜听见客厅有人轻轻走动，听见有人用你的声音说「晚安」——\n\n记住：别回答。更别回头。\n\n');
+G.mode='ending';
+});
+},2700);
+},1200);
+});
+});
+
+/* ============ INPUT ============ */
+var keys={};
+var touchDir={up:false,down:false,left:false,right:false};
+/* a quick tap starts and ends between two animation frames, so a plain
+   held-flag never registers: every press also buys a minimum step window */
+var touchBoost={up:0,down:0,left:0,right:0};
+document.addEventListener('keydown',function(e){
+var k=e.key.toLowerCase();
+keys[k]=true;
+if(['arrowup','arrowdown','arrowleft','arrowright',' '].indexOf(k)>=0) e.preventDefault();
+if(k==='escape'&&G.started&&G.mode!=='ending'){ togglePause();}
+if((k==='e'||k==='enter')&&G.started&&!G.paused){
+if(dlgActive){ nextDlg();} else { tryInteract();}
+}
+if(k===' '&&dlgActive){ e.preventDefault(); nextDlg();}
+});
+document.addEventListener('keyup',function(e){ keys[e.key.toLowerCase()]=false;});
+var lastDirDlg=0;
+document.querySelectorAll('.dpad button').forEach(function(b){
+var d=b.getAttribute('data-dir');
+function on(e){
+if(e&&e.preventDefault) e.preventDefault();
+touchDir[d]=true; touchBoost[d]=performance.now()+180;
+b.classList.add('on');
+if(e&&e.pointerId!==undefined&&b.setPointerCapture){ try{ b.setPointerCapture(e.pointerId);}catch(err){}}
+/* a direction tap while text is up advances the text instead of feeling dead
+   (deduped: one physical tap can fire pointer + touch + mouse events) */
+if(dlgActive){ var tn=Date.now(); if(tn-lastDirDlg>250){ lastDirDlg=tn; nextDlg(); } }
+}
+function off(e){
+touchDir[d]=false; b.classList.remove('on');
+}
+if(window.PointerEvent){
+b.addEventListener('pointerdown',on);
+b.addEventListener('pointerup',off);
+b.addEventListener('pointercancel',off);
+b.addEventListener('lostpointercapture',off);
+}
+b.addEventListener('touchstart',on,{passive:false});
+b.addEventListener('touchend',off);
+b.addEventListener('touchcancel',off);
+b.addEventListener('mousedown',on);
+b.addEventListener('mouseup',off);
+b.addEventListener('mouseleave',off);
+b.addEventListener('contextmenu',function(e){ e.preventDefault();});
+});
+var btnEEl=document.getElementById('btnE'), lastETap=0;
+function doETap(){
+var t=Date.now(); if(t-lastETap<250) return; lastETap=t;
+if(dlgActive) nextDlg(); else tryInteract();
+}
+btnEEl.addEventListener('pointerdown',function(e){ e.preventDefault(); doETap();});
+btnEEl.addEventListener('click',doETap);
+var btnTouch=document.getElementById('btnTouch');
+function syncTouchBtn(){
+var on=document.body.classList.contains('touch-on');
+btnTouch.textContent=on?'触屏键：开':'触屏键';
+btnTouch.setAttribute('aria-pressed',on?'true':'false');
+}
+btnTouch.addEventListener('click',function(){ document.body.classList.toggle('touch-on'); syncTouchBtn(); sfxClick();});
+/* touch devices: show the virtual keys by default so they work without hunting for the toggle */
+if(('ontouchstart' in window)||(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches)){
+document.body.classList.add('touch-on');
+}
+syncTouchBtn();
+
+function currentInteract(){
+for(var i=0;i<interactables.length;i++){ var it=interactables[i];
+if(it.when()&&near(it.x,it.y,it.w,it.h)) return it;}
+return null;
+}
+function tryInteract(){
+var it=currentInteract(); if(!it) return;
+sfxClick(); it.act();
+}
+
+/* ============ PAUSE / MENUS ============ */
+function togglePause(){
+if(document.getElementById('menuOverlay').classList.contains('show')) return;
+G.paused=!G.paused;
+document.getElementById('pauseOverlay').classList.toggle('show',G.paused);
+}
+document.getElementById('btnPauseTop').addEventListener('click',function(){ if(G.started) togglePause();});
+document.getElementById('btnResume').addEventListener('click',function(){ G.paused=false; document.getElementById('pauseOverlay').classList.remove('show'); sfxClick();});
+function restart(){
+stopPiano(); stopDrone(); stopRain();
+G=freshState(); G.started=true; G.mode='cozy';
+player.x=150; player.y=170; player.dir='down';
+cat.x=660; cat.y=300; cat.gone=false; cat.fed=false;
+dlgQueue=[]; dlgActive=false; dlgBox.style.display='none';
+['pauseOverlay','endingOverlay','choiceOverlay','phoneOverlay','menuOverlay','settingsOverlay'].forEach(function(id){ document.getElementById(id).classList.remove('show');});
+if(bgmGain) bgmGain.gain.value=vol.bgm;
+initAudio(); startRain(); startPiano(); startClock(); mIdx=0;
+refreshObjective();
+say('我',['到家了。外面雨真大。','先把家里安顿好：喂年糕、整理沙发、关电视、看看厨房，然后美美睡一觉。','（床头手机上有一条出门前写的备忘录，靠近按 E 可以看看）']);
+}
+document.getElementById('btnRestartTop').addEventListener('click',function(){ if(G.started) restart();});
+document.getElementById('btnRestart2').addEventListener('click',restart);
+document.getElementById('btnEndingRestart').addEventListener('click',restart);
+document.getElementById('btnEndingMenu').addEventListener('click',function(){ location.reload();});
+document.getElementById('btnStart').addEventListener('click',function(){
+initAudio(); document.getElementById('menuOverlay').classList.remove('show');
+G.started=true; G.mode='cozy'; startRain(); startPiano(); startClock();
+refreshObjective();
+say('我',['到家了。外面雨真大。','先把家里安顿好：喂年糕、整理沙发、关电视、看看厨房，然后美美睡一觉。','（床头手机上有一条出门前写的备忘录，靠近按 E 可以看看）']);
+});
+document.getElementById('btnHow').addEventListener('click',function(){ document.getElementById('settingsOverlay').classList.add('show');});
+document.getElementById('btnSettingsBack').addEventListener('click',function(){ document.getElementById('settingsOverlay').classList.remove('show');});
+function bindVol(id,id2,key){
+function upd(v){ vol[key]=v/100; setVol();
+[id,id2].forEach(function(x){ var el=document.getElementById(x); if(el) el.value=v;});
+var val=document.getElementById(id+'Val'); if(val) val.textContent=v;
+}
+document.getElementById(id).addEventListener('input',function(){ upd(+this.value);});
+var e2=document.getElementById(id2); if(e2) e2.addEventListener('input',function(){ upd(+this.value);});
+}
+bindVol('volBgm','volBgm2','bgm'); bindVol('volSfx','volSfx2','sfx');
+
+/* ============ UPDATE ============ */
+function collide(nx,ny){
+var r={x:nx,y:ny,w:player.w,h:player.h};
+for(var i=0;i<solids.length;i++){ var s=solids[i];
+if(r.x<s.x+s.w&&r.x+r.w>s.x&&r.y<s.y+s.h&&r.y+r.h>s.y) return true;}
+return false;
+}
+var lastInteractId=null;
+function update(dt){
+if(G.mode==='goodnight'){ G.time+=dt; return;}
+if(!G.started||G.paused||dlgActive||G.mode==='ending'){ return;}
+G.time+=dt;
+var sp=168, dx=0, dy=0;
+var nowMs=performance.now();
+if(keys['w']||keys['arrowup']||touchDir.up||nowMs<touchBoost.up) dy=-1;
+if(keys['s']||keys['arrowdown']||touchDir.down||nowMs<touchBoost.down) dy=1;
+if(keys['a']||keys['arrowleft']||touchDir.left||nowMs<touchBoost.left) dx=-1;
+if(keys['d']||keys['arrowright']||touchDir.right||nowMs<touchBoost.right) dx=1;
+player.moving=!!(dx||dy);
+if(player.moving){
+if(dx&&dy){ dx*=0.707; dy*=0.707;}
+player.dir=dy<0?'up':dy>0?'down':dx<0?'left':'right';
+var nx=player.x+dx*sp*dt, ny=player.y+dy*sp*dt;
+if(!collide(nx,player.y)) player.x=nx;
+if(!collide(player.x,ny)) player.y=ny;
+player.walk+=dt*9;
+if(Math.random()<dt*1.4) { /* soft steps */}
+}
+cat.tail+=dt*3;
+checkProximityAnomalies();
+if(G.mode==='dark'){
+if(G.shadowT>0) G.shadowT-=dt;
+if(Math.random()<dt*0.05) G.flicker=Math.max(G.flicker,0.25);
+}
+if(G.flicker>0) G.flicker-=dt;
+// interact tip
+var it=currentInteract();
+var tip=document.getElementById('interactTip');
+if(it){ tip.style.display='block'; document.getElementById('interactText').textContent=it.label;}
+else tip.style.display='none';
+}
+
+/* ============ DRAW ============ */
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();}
+function drawRoom(){
+var dark=G.mode==='dark'||G.mode==='ending';
+// floors
+ctx.fillStyle=dark?'#23202b':'#8a6844'; ctx.fillRect(0,0,W,H);
+// wood planks
+ctx.strokeStyle=dark?'rgba(0,0,0,.25)':'rgba(90,58,28,.35)'; ctx.lineWidth=1;
+for(var y=30;y<H;y+=36){ ctx.beginPath(); ctx.moveTo(18,y); ctx.lineTo(942,y); ctx.stroke();}
+// bedroom carpet
+ctx.fillStyle=dark?'#2c2838':'#c96f5a'; rr(40,130,330,150,14); ctx.fill();
+ctx.fillStyle=dark?'#332f42':'#e08a72'; rr(58,148,294,114,10); ctx.fill();
+// living rug
+ctx.fillStyle=dark?'#26303a':'#7fae9d'; rr(560,150,330,220,16); ctx.fill();
+ctx.fillStyle=dark?'#2c3844':'#9cc4b4'; rr(580,170,290,180,12); ctx.fill();
+// kitchen tiles
+ctx.fillStyle=dark?'#1f242c':'#d9c9a3'; ctx.fillRect(420,396,522,226);
+ctx.strokeStyle=dark?'#14181e':'#b7a67f';
+for(var x=420;x<942;x+=44){ ctx.beginPath(); ctx.moveTo(x,396); ctx.lineTo(x,622); ctx.stroke();}
+for(var yy=396;yy<622;yy+=44){ ctx.beginPath(); ctx.moveTo(420,yy); ctx.lineTo(942,yy); ctx.stroke();}
+// bathroom tiles
+ctx.fillStyle=dark?'#1d2126':'#bcd6dd'; ctx.fillRect(18,396,312,226);
+// walls
+ctx.fillStyle=dark?'#17141d':'#6d4c33';
+solids.slice(0,10).forEach(function(s){ ctx.fillRect(s.x,s.y,s.w,s.h);});
+ctx.fillStyle=dark?'#241f30':'#a67c52';
+ctx.fillRect(0,0,960,8); ctx.fillRect(398,18,14,6);
+}
+function drawFurniture(){
+var dark=G.mode==='dark';
+var warm=function(c1,c2){ return dark?c2:c1;};
+// BED
+ctx.fillStyle=warm('#f2e3c9','#3a3644'); rr(52,52,168,58,8); ctx.fill();
+ctx.fillStyle=warm('#fff6e3','#4a4658'); rr(58,58,52,46,6); ctx.fill();
+ctx.fillStyle=warm('#e88ca0','#5a3a4a'); rr(112,58,102,46,6); ctx.fill();
+if(dark){ ctx.fillStyle='#555064'; rr(70,66,130,36,16); ctx.fill(); ctx.fillStyle='#6a6478'; rr(76,60,44,22,8); ctx.fill();}
+// nightstand + phone (glows)
+ctx.fillStyle=warm('#9a6b42','#332e3e'); rr(238,46,52,44,5); ctx.fill();
+ctx.fillStyle='#20242e'; rr(254,58,20,28,3); ctx.fill();
+ctx.fillStyle=(G.mode==='cozy'&&G.anomalies.phone)?'#ff5f4a':'#9fd8ff'; ctx.fillRect(257,62,14,20);
+// desk
+ctx.fillStyle=warm('#9a6b42','#332e3e'); rr(52,250,120,26,4); ctx.fill();
+ctx.fillStyle=warm('#ffe9a8','#3d3a2a'); rr(88,232,44,20,3); ctx.fill();
+// window + rain (bedroom north)
+ctx.fillStyle=warm('#33506b','#101820'); rr(80,20,150,4,2); ctx.fill();
+ctx.fillStyle='rgba(170,215,255,.8)';
+G.rainDrops.slice(0,26).forEach(function(d,i){ var wx=84+((i*53)%140), wy=22+((G.time*90+i*29)%0+2); ctx.fillRect(wx,22,1.6,3);});
+// photo on living wall
+ctx.fillStyle=warm('#7a5230','#2c2836'); rr(470,30,90,42,3); ctx.fill();
+ctx.fillStyle=warm('#f7ecd2','#8d8a96'); rr(476,35,78,32,2); ctx.fill();
+// family silhouettes
+ctx.fillStyle=warm('#5a4632','#22202a');
+ctx.beginPath(); ctx.arc(492,50,6,0,7); ctx.fill(); ctx.fillRect(487,56,10,10);
+ctx.beginPath(); ctx.arc(516,50,6,0,7); ctx.fill(); ctx.fillRect(511,56,10,10);
+if(G.photoChanged||dark){
+ctx.fillStyle='#1c1a22'; ctx.beginPath(); ctx.arc(538,52,7,0,7); ctx.fill(); ctx.fillRect(532,58,12,9);
+ctx.strokeStyle='#8e2f28'; ctx.beginPath(); ctx.moveTo(486,42); ctx.lineTo(546,64); ctx.stroke();
+} else {
+ctx.beginPath(); ctx.arc(536,54,4.5,0,7); ctx.fill(); ctx.fillRect(532,58,8,8);
+}
+if(dark&&!G.clues.photo){ glow(515,51);}
+// TV
+ctx.fillStyle=warm('#8a6844','#2c2836'); rr(692,104,206,14,4); ctx.fill();
+ctx.fillStyle='#14161c'; rr(706,44,178,64,6); ctx.fill();
+if(G.mode==='cozy'&&G.tvOn){
+if(G.tvStatic){ ctx.fillStyle='#9aa0a8'; ctx.fillRect(714,50,162,52);
+for(var i=0;i<40;i++){ ctx.fillStyle=Math.random()>.5?'#222':'#ddd'; ctx.fillRect(714+Math.random()*160,50+Math.random()*50,3,2);}
+ctx.fillStyle='rgba(0,0,0,.55)'; ctx.font='bold 13px sans-serif'; ctx.textAlign='center'; ctx.fillText('……回……头……',795,80);
+} else {
+var grd=ctx.createLinearGradient(714,50,714,102); grd.addColorStop(0,'#ffd98a'); grd.addColorStop(1,'#ff9d6b');
+ctx.fillStyle=grd; ctx.fillRect(714,50,162,52);
+ctx.fillStyle='#7a4a21'; ctx.font='13px sans-serif'; ctx.textAlign='center'; ctx.fillText('☀ 明日天气：晴',795,72); ctx.fillText('晚间新闻 · 直播中',795,90);
+}
+} else if(dark){
+ctx.fillStyle='#05070a'; ctx.fillRect(714,50,162,52);
+ctx.fillStyle='rgba(200,215,230,.16)'; ctx.beginPath(); ctx.arc(795,76,13,0,7); ctx.fill(); ctx.fillRect(786,88,18,13);
+} else { ctx.fillStyle='#232833'; ctx.fillRect(714,50,162,52); ctx.fillStyle='rgba(255,255,255,.09)'; ctx.fillRect(722,54,60,10);}
+// sofa (dark: flipped cushions)
+ctx.fillStyle=warm('#e2795b','#3d3542'); rr(600,180,236,62,12); ctx.fill();
+ctx.fillStyle=warm('#eda07f','#4a4050');
+if(dark){ rr(612,190,64,42,8); ctx.fill(); rr(690,196,64,42,8); ctx.fill(); rr(766,188,56,42,8); ctx.fill();}
+else { rr(612,190,64,42,8); ctx.fill(); rr(684,190,64,42,8); ctx.fill(); rr(756,190,64,42,8); ctx.fill();}
+if(G.mode==='cozy'&&!G.tasks.sofa){ ctx.fillStyle=warm('#fff2cf','#555'); rr(700,196,54,30,6); ctx.fill();}
+// coffee table
+ctx.fillStyle=warm('#9a6b42','#332e3e'); rr(636,268,120,44,6); ctx.fill();
+ctx.fillStyle=warm('#d94f3d','#4a2c30'); rr(676,280,34,20,3); ctx.fill();
+// cat bowl
+if(G.mode==='cozy'){ ctx.fillStyle='#4a90c2'; ctx.beginPath(); ctx.ellipse(645,303,17,8,0,0,7); ctx.fill();
+ctx.fillStyle=G.tasks.feed?'#c98d4e':'#e8e2d2'; ctx.beginPath(); ctx.ellipse(645,301,12,5,0,0,7); ctx.fill();}
+// bookshelf
+ctx.fillStyle=warm('#7a5230','#2c2836'); rr(856,180,52,120,4); ctx.fill();
+var cols=['#c95d4e','#4e86c9','#69a85e','#e0b34e','#8e6bc9'];
+for(var r2=0;r2<4;r2++) for(var b=0;b<3;b++) { ctx.fillStyle=dark?'#3a3646':cols[(r2*3+b)%5]; ctx.fillRect(862+b*14,190+r2*27,10,20);}
+// kitchen counter / stove
+ctx.fillStyle=warm('#b08954','#332e3e'); rr(660,430,120,52,5); ctx.fill();
+ctx.fillStyle='#2c2f36'; ctx.fillRect(676,442,58,30);
+ctx.strokeStyle='#787f8a'; ctx.beginPath(); ctx.arc(694,457,9,0,7); ctx.stroke(); ctx.beginPath(); ctx.arc(718,457,6,0,7); ctx.stroke();
+// fridge
+ctx.fillStyle=warm('#eef2f0','#3c4048'); rr(830,420,80,86,7); ctx.fill();
+ctx.strokeStyle='#9aa3ab'; ctx.beginPath(); ctx.moveTo(830,458); ctx.lineTo(910,458); ctx.stroke();
+ctx.fillStyle=warm('#ffd94e','#6a6238'); rr(844,432,20,14,2); ctx.fill();
+if(dark&&!G.clues.note){ /* note is in hallway cabinet */}
+// kitchen table
+ctx.fillStyle=warm('#9a6b42','#332e3e'); rr(660,540,150,52,8); ctx.fill();
+ctx.fillStyle=warm('#fff','#444'); ctx.beginPath(); ctx.arc(706,566,13,0,7); ctx.fill(); ctx.beginPath(); ctx.arc(762,566,13,0,7); ctx.fill();
+// bathroom: tub, mirror cabinet, toilet
+ctx.fillStyle=warm('#f4f8f8','#3a3f46'); rr(52,430,110,52,16); ctx.fill();
+ctx.fillStyle=warm('#bfe0ea','#2c343c'); rr(62,440,90,32,12); ctx.fill();
+ctx.fillStyle=warm('#cfe8f2','#39424c'); rr(250,420,64,54,5); ctx.fill();
+ctx.fillStyle=warm('#a8c8d8','#20262e'); rr(258,428,48,30,3); ctx.fill();
+// mirror reflection (delayed in anomaly)
+ctx.fillStyle='rgba(255,255,255,.35)'; ctx.fillRect(262,432,18,22);
+if(G.anomalies.mirror&&G.mode==='cozy'){ ctx.fillStyle='rgba(20,20,30,.5)'; ctx.beginPath(); ctx.arc(288,442,6,0,7); ctx.fill(); ctx.fillRect(283,448,10,9);}
+if(dark){ ctx.fillStyle='rgba(140,20,20,.5)'; ctx.font='11px sans-serif'; ctx.textAlign='center'; ctx.fillText('别照',282,446);}
+ctx.fillStyle=warm('#eef2f0','#3c4048'); rr(52,540,70,52,8); ctx.fill();
+// hallway cabinet (note)
+ctx.fillStyle=warm('#8a6844','#2e2a38'); rr(430,470,90,60,5); ctx.fill();
+ctx.strokeStyle=warm('#5f4426','#191622'); ctx.strokeRect(440,480,70,40);
+if(dark&&!G.clues.note) glow(475,500);
+if(dark&&!G.clues.chat) glow(264,72);
+// front door
+ctx.fillStyle=warm('#7a4a26','#241f2c'); rr(896,540,46,82,4); ctx.fill();
+ctx.fillStyle='#e8c86a'; ctx.beginPath(); ctx.arc(906,584,4,0,7); ctx.fill();
+if(G.doorOpen&&G.mode==='cozy'){ ctx.fillStyle='rgba(0,0,0,.65)'; ctx.fillRect(404,212,10,66);}
+// bedroom door visual when open anomaly
+// lamps (warm glow sources in cozy)
+if(!dark){
+var lg=ctx.createRadialGradient(200,120,10,200,120,240); lg.addColorStop(0,'rgba(255,205,110,.34)'); lg.addColorStop(1,'rgba(255,205,110,0)');
+ctx.fillStyle=lg; ctx.fillRect(0,0,460,360);
+var lg2=ctx.createRadialGradient(720,260,10,720,260,300); lg2.addColorStop(0,'rgba(255,190,100,.22)'); lg2.addColorStop(1,'rgba(255,190,100,0)');
+ctx.fillStyle=lg2; ctx.fillRect(420,0,540,400);
+}
+}
+function glow(x,y){
+var p=0.55+0.35*Math.sin(G.time*4);
+ctx.save(); ctx.globalAlpha=p; ctx.fillStyle='#ffe9a0';
+ctx.beginPath(); ctx.arc(x,y,9,0,7); ctx.fill();
+ctx.globalAlpha=p*0.35; ctx.beginPath(); ctx.arc(x,y,19,0,7); ctx.fill(); ctx.restore();
+}
+function drawCat(){
+if(cat.gone||G.mode==='dark'||G.mode==='ending') return;
+var x=cat.x,y=cat.y,bob=Math.sin(cat.tail)*2;
+ctx.fillStyle='#f2a54a'; rr(x,y+4,26,14,7); ctx.fill();
+ctx.beginPath(); ctx.arc(x+24,y+4,9,0,7); ctx.fill();
+ctx.beginPath(); ctx.moveTo(x+18,y-2); ctx.lineTo(x+21,y-9); ctx.lineTo(x+25,y-2); ctx.fill();
+ctx.beginPath(); ctx.moveTo(x+25,y-2); ctx.lineTo(x+29,y-9); ctx.lineTo(x+32,y-1); ctx.fill();
+ctx.strokeStyle='#f2a54a'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(x+1,y+8); ctx.quadraticCurveTo(x-9,y+2+bob,x-7,y-6+bob); ctx.stroke();
+ctx.fillStyle='#26221e'; ctx.beginPath(); ctx.arc(x+26,y+3,1.6,0,7); ctx.fill();
+ctx.strokeStyle='#d98a34'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x+6,y+6); ctx.lineTo(x+14,y+6); ctx.stroke();
+}
+function drawShadowFigure(){
+if(G.mode!=='dark') return;
+if(G.shadowT>0){
+var x=470+Math.sin(G.time*0.7)*6, y=430;
+ctx.fillStyle='rgba(5,5,10,.88)';
+ctx.beginPath(); ctx.arc(x,y,13,0,7); ctx.fill(); ctx.fillRect(x-13,y+10,26,58);
+ctx.fillStyle='rgba(230,230,240,.9)'; ctx.beginPath(); ctx.arc(x-4,y-2,2,0,7); ctx.fill(); ctx.beginPath(); ctx.arc(x+4,y-2,2,0,7); ctx.fill();
+}
+}
+function drawPlayer(){
+var x=player.x,y=player.y,bob=player.moving?Math.sin(player.walk)*2:Math.sin(G.time*2)*0.7;
+ctx.fillStyle='rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(x+13,y+30,12,4,0,0,7); ctx.fill();
+// body: pajamas
+ctx.fillStyle=(G.mode==='dark')?'#5d6d8a':'#7fb3d9'; rr(x+3,y+12+bob*0.3,20,17,6); ctx.fill();
+// head
+ctx.fillStyle='#f6cfa5'; ctx.beginPath(); ctx.arc(x+13,y+8+bob*0.3,9.5,0,7); ctx.fill();
+// hair
+ctx.fillStyle='#4a3226'; ctx.beginPath(); ctx.arc(x+13,y+4.5+bob*0.3,9.5,Math.PI,0); ctx.fill(); ctx.fillRect(x+3.5,y+3+bob*0.3,4,10);
+// eyes by dir
+ctx.fillStyle='#2b2118';
+if(player.dir==='down'){ ctx.fillRect(x+9,y+8+bob*0.3,2,2.6); ctx.fillRect(x+15,y+8+bob*0.3,2,2.6);}
+if(player.dir==='left'){ ctx.fillRect(x+6,y+8+bob*0.3,2,2.6);}
+if(player.dir==='right'){ ctx.fillRect(x+18,y+8+bob*0.3,2,2.6);}
+// feet
+ctx.fillStyle='#e88ca0'; rr(x+4,y+27+ (player.moving?Math.max(0,bob):0),7,4,2); ctx.fill(); rr(x+15,y+27+(player.moving?Math.max(0,-bob):0),7,4,2); ctx.fill();
+}
+function drawScareFace(){
+ctx.fillStyle='#e8e2d4'; ctx.fillRect(0,0,W,H);
+var cx=W/2+(Math.random()*14-7), cy=H/2+(Math.random()*14-7);
+ctx.fillStyle='#ddd5c2'; ctx.beginPath(); ctx.ellipse(cx,cy,190,250,0,0,7); ctx.fill();
+ctx.fillStyle='#050505';
+ctx.beginPath(); ctx.ellipse(cx-68,cy-58,30,52,0.08,0,7); ctx.fill();
+ctx.beginPath(); ctx.ellipse(cx+68,cy-58,30,52,-0.08,0,7); ctx.fill();
+ctx.beginPath(); ctx.ellipse(cx,cy+108,44,86,0,0,7); ctx.fill();
+ctx.fillStyle='#7a0f0f'; ctx.beginPath(); ctx.ellipse(cx,cy+150,20,40,0,0,7); ctx.fill();
+ctx.strokeStyle='rgba(90,10,10,.8)'; ctx.lineWidth=3;
+ctx.beginPath(); ctx.moveTo(cx-100,cy-140); ctx.lineTo(cx-60,cy-40); ctx.stroke();
+ctx.beginPath(); ctx.moveTo(cx+110,cy-120); ctx.lineTo(cx+70,cy-30); ctx.stroke();
+ctx.fillStyle='#000'; ctx.font='bold 30px sans-serif'; ctx.textAlign='center';
+}
+function render(){
+ctx.save();
+if(G.shake>0){ ctx.translate((Math.random()-0.5)*16*G.shake,(Math.random()-0.5)*16*G.shake); G.shake-=0.03;}
+drawRoom(); drawFurniture(); drawShadowFigure(); drawCat(); drawPlayer();
+// darkness in dark phase: vignette + light around player
+if(G.mode==='dark'){
+var px=player.x+13, py=player.y+15;
+var grd=ctx.createRadialGradient(px,py,40,px,py,190);
+grd.addColorStop(0,'rgba(4,6,14,0.18)'); grd.addColorStop(0.55,'rgba(4,6,14,0.72)'); grd.addColorStop(1,'rgba(2,3,8,0.96)');
+ctx.fillStyle=grd; ctx.fillRect(-20,-20,W+40,H+40);
+if(G.flicker>0&&Math.random()>0.5){ ctx.fillStyle='rgba(0,0,0,.45)'; ctx.fillRect(0,0,W,H);}
+// cold tint
+ctx.fillStyle='rgba(70,110,160,.07)'; ctx.fillRect(0,0,W,H);
+}
+if(G.mode==='goodnight'){ ctx.fillStyle='rgba(5,4,10,'+Math.min(0.97,0.25+G.time*0.02)+')'; ctx.fillRect(0,0,W,H);}
+// rain streaks overlay in cozy (window mood, subtle across top)
+if(G.mode==='cozy'){
+ctx.strokeStyle='rgba(190,220,255,.13)'; ctx.lineWidth=1.4;
+G.rainDrops.forEach(function(d){ d.y+=d.s*0.016; d.x-=1.1; if(d.y>H){ d.y=-12; d.x=Math.random()*W;} ctx.beginPath(); ctx.moveTo(d.x,d.y); ctx.lineTo(d.x-3,d.y+d.l); ctx.stroke();});
+}
+if(G.glitch>0){
+G.glitch-=0.03;
+for(var i=0;i<14;i++){ ctx.fillStyle='rgba('+(Math.random()*255|0)+',0,40,.35)'; ctx.fillRect(0,Math.random()*H,W,3+Math.random()*10);}
+}
+if(G.scareFace>0) drawScareFace();
+if(G.blackout>0){ ctx.fillStyle='#000'; ctx.fillRect(-20,-20,W+40,H+40);}
+ctx.restore();
+// interact glow pulse for cozy targets
+if(G.mode==='cozy'&&G.started&&!G.paused){
+var it=currentInteract();
+if(it){ ctx.save(); ctx.strokeStyle='rgba(255,233,160,.9)'; ctx.lineWidth=2.5; rr(it.x-4,it.y-4,it.w+8,it.h+8,8); ctx.stroke(); ctx.restore();}
+}
+}
+var lastT=0;
+function loop(ts){
+var dt=Math.min(0.05,(ts-lastT)/1000||0.016); lastT=ts;
+update(dt); render();
+requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+refreshObjective();
+})();
+</script>
+</body>
+</html>
